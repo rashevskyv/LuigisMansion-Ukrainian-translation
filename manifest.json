@@ -4,5 +4,9 @@
   "revision": 0,
   "dol_sha1": "77d49225e7d28b9777916cdbe5809345c570ecbc",
   "dol_size": 3799584,
-  "translation_version": 0
+  "translation_version": 0,
+  "3ds": {
+    "title_id": "00040000001D1900",
+    "game": "Luigi's Mansion (3DS, USA, CTR-P-BGNE)"
+  }
 }

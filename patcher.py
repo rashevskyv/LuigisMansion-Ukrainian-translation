@@ -698,11 +698,28 @@ def offer_nx2navi(pc_dir):
 
 # -- Dusklight (PC port): the translation as a .dusk mod ------------------------------------------------------------
 
-def pick_target(argv, has_dusk, has_wii, gamecube=False):
-    """'image' (the patched _UA.iso), 'dusk' (Dusklight mod) or 'riivolution' (a Wii Riivolution patch)."""
+def patch_3ds(manifest, repo, work, ctx):
+    """3DS: the Luma LayeredFS folder ``luma/titles/<title id>/romfs``. It replaces whole files, so no game dump is needed."""
+    source = os.path.join(repo, "3ds", "romfs")
+    if not os.path.isdir(source):
+        raise Fail("У репозиторії немає файлів для 3DS.")
+    output = os.path.join(INPUT, "Luigi_Mansion_3DS_UA")
+    romfs = os.path.join(output, "luma", "titles", manifest["3ds"]["title_id"], "romfs")
+    shutil.rmtree(output, ignore_errors=True)
+    shutil.copytree(source, romfs)
+    print("Скопіюйте теку luma у корінь SD-карти 3DS. У Luma увімкніть «Enable game patching».")
+    return output
+
+
+def pick_target(argv, has_dusk, has_wii, gamecube=False, has_3ds=False):
+    """'image' (the patched _UA.iso), 'dusk' (Dusklight mod), 'riivolution' (a Wii Riivolution patch) or '3ds'."""
+    if "--3ds" in argv and has_3ds:
+        return "3ds"
     if "--riivolution" in argv and (has_wii or gamecube):
         return "riivolution"
     options = [("image", "Dolphin або консоль (образ _UA.iso)")]
+    if has_3ds:
+        options.append(("3ds", "Nintendo 3DS (тека luma для Luma3DS, образ гри не потрібен)"))
     if has_dusk:
         options.append(("dusk", "Dusklight (ПК-порт, мод .dusk)"))
     if has_wii:
@@ -942,8 +959,11 @@ def main(argv):
         dusks = sorted(glob.glob(os.path.join(repo, "Dusklight", "*.dusk")))
         target = "image"
         if config["mode"] in ("gc_iso", "disc"):
-            target = pick_target(argv, bool(dusks), bool(manifest.get("wii")), config["mode"] == "gc_iso")
-        if target == "dusk":
+            target = pick_target(argv, bool(dusks), bool(manifest.get("wii")), config["mode"] == "gc_iso",
+                                 bool(manifest.get("3ds")))
+        if target == "3ds":
+            output = patch_3ds(manifest, repo, work, ctx)
+        elif target == "dusk":
             output = install_dusk(dusks[0])
         elif target == "riivolution":
             output = patch_riivolution(manifest, repo, work, ctx)
