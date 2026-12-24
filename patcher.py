@@ -23,7 +23,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-PATCHER_VERSION = "1.5.0"
+PATCHER_VERSION = "1.5.1"
 
 
 def base_dir():
@@ -336,13 +336,16 @@ def run(command):
 def tool(name):
     path = os.path.join(BASE, "soft", name)
     if not os.path.isfile(path):
+        if name == "DolphinTool.exe":   # the first release archive had no DolphinTool
+            raise Fail("Немає програми soft\\DolphinTool.exe. Скопіюйте її з теки емулятора Dolphin у теку soft "
+                       "або перетворіть образ на .iso у Dolphin (правий клік на грі, «Convert File...»).")
         raise Fail(f"Немає програми soft\\{name}. Розпакуйте архів патчера повністю.")
     return [path] if sys.platform == "win32" else ["wine", path]
 
 
 def prepare_iso(image, work):
-    """A plain ISO path for ``image`` (converted with DolphinTool when it is not an .iso)."""
-    if image.lower().endswith(".iso"):
+    """A plain ISO path for ``image`` (converted with DolphinTool when it is not a plain .iso/.gcm)."""
+    if image.lower().endswith((".iso", ".gcm")):
         return image
     print("Розпакування образу в тимчасовий ISO (DolphinTool)...")
     iso = os.path.join(work, "source.iso")   # -u: Dolphin keeps its settings folder inside the work folder
@@ -359,7 +362,7 @@ def read_game_id(iso):
 
 # -- GameCube and Wii images ---------------------------------------------------------------------------------------
 
-GC_IMAGES = (".iso", ".rvz", ".gcz", ".wia", ".ciso")   # everything but .iso goes through DolphinTool
+GC_IMAGES = (".iso", ".gcm", ".rvz", ".gcz", ".wia", ".ciso")   # .iso and .gcm are plain images, the rest go through DolphinTool
 
 
 def apply_runs(data, runs):
